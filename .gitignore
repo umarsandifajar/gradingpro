@@ -1,0 +1,11 @@
+# Dependencies & Cloned references
+node_modules/
+looklite/
+
+# System & Editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log
+*.tmp

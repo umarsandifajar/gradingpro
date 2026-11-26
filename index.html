@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#090a0f" />
+  <meta name="description" content="GradingPro Studio — 3D LUT Cinema Color Grading & Meitu Portrait Retouching Studio" />
+  <title>GRADING PRO · 3D LUT &amp; Meitu Retouch</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./src/ui/styles.css" />
+</head>
+<body>
+  <div class="app-container">
+    <div class="main-column">
+      <!-- Top App Header -->
+      <header class="top-header">
+        <div class="brand-section">
+          <div class="brand-stack">
+            <span class="brand-logo">GRADING PRO</span>
+            <span class="brand-author">by FajarUmarsandi</span>
+          </div>
+        </div>
+
+        <div class="header-actions">
+          <!-- Undo / Redo for Liquify & Edits -->
+          <button type="button" class="btn-header btn-icon-round" id="btn-undo" title="Urungkan (Undo)" disabled>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <path d="M3 7v6h6"/>
+              <path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/>
+            </svg>
+          </button>
+          <button type="button" class="btn-header btn-icon-round" id="btn-redo" title="Ulangi (Redo)" disabled>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <path d="M21 7v6h-6"/>
+              <path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3L21 13"/>
+            </svg>
+          </button>
+
+          <!-- Open File / Drag & Drop -->
+          <label class="btn-header" title="Buka Foto / File LUT">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="3" y="3" width="18" height="18" rx="4"/>
+              <circle cx="8.5" cy="8.5" r="1.5"/>
+              <polyline points="21 15 16 10 5 21"/>
+            </svg>
+            <span>Buka</span>
+            <input type="file" id="input-file" accept="image/*,.cube" hidden />
+          </label>
+
+          <!-- Reset All -->
+          <button type="button" class="btn-header btn-icon-round" id="btn-reset" title="Reset Semua Penyesuaian">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+              <path d="M3 3v5h5"/>
+            </svg>
+          </button>
+
+          <!-- Export HD Button -->
+          <button type="button" class="btn-header btn-accent-save" id="btn-export-modal" title="Simpan / Ekspor Foto">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="7 10 12 15 17 10"/>
+              <line x1="12" y1="15" x2="12" y2="3"/>
+            </svg>
+            <span>Ekspor</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Aspect Ratio Bar -->
+      <nav class="ratio-bar">
+        <button type="button" class="ratio-pill active" data-ratio="original">Asli</button>
+        <button type="button" class="ratio-pill" data-ratio="1:1">1:1 Persegi</button>
+        <button type="button" class="ratio-pill" data-ratio="4:5">4:5 IG Feed</button>
+        <button type="button" class="ratio-pill" data-ratio="9:16">9:16 Story/Reels</button>
+        <button type="button" class="ratio-pill" data-ratio="16:9">16:9 Cinema</button>
+        <button type="button" class="ratio-pill" data-ratio="3:2">3:2 35mm</button>
+        <button type="button" class="ratio-pill" data-ratio="2:3">2:3 Portrait</button>
+      </nav>
+
+      <!-- Interactive Canvas Viewport -->
+      <main class="canvas-viewport" id="viewport">
+        <!-- WebGL2 Rendering Canvas -->
+        <canvas id="gl-canvas"></canvas>
+
+        <!-- Liquify & Frame Overlay Canvas -->
+        <canvas id="overlay-canvas"></canvas>
+
+        <!-- Indicator: Hold for Original -->
+        <div class="indicator-badge" id="badge-original">
+          <span>ORIGINAL</span>
+        </div>
+
+        <!-- Interactive Split Divider -->
+        <div class="split-divider" id="split-divider">
+          <div class="split-handle" id="split-handle">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <polyline points="8 18 2 12 8 6"/>
+              <polyline points="16 6 22 12 16 18"/>
+            </svg>
+          </div>
+          <span class="split-label-left">SEBELUM</span>
+          <span class="split-label-right">SESUDAH</span>
+        </div>
+
+        <!-- Interactive Brush Ring Cursor -->
+        <div class="brush-cursor" id="brush-cursor"></div>
+      </main>
+    </div>
+
+    <!-- Collapsible Controls Dock Sheet -->
+    <aside class="control-dock-sheet" id="control-sheet">
+      <div class="sheet-handle" id="sheet-handle"></div>
+
+      <!-- 1. PRESETS PANEL -->
+      <section class="panel-view active" id="panel-presets">
+        <!-- Brand category chips carousel -->
+        <div class="brand-carousel" id="brand-carousel"></div>
+
+        <!-- LUT Intensity Slider -->
+        <div class="slider-group">
+          <div class="slider-header">
+            <span class="slider-label" id="label-lut-intensity">Intensitas Filter</span>
+            <span class="slider-value" id="val-lut-intensity">100%</span>
+          </div>
+          <input type="range" class="slider-track" id="slider-lut-intensity" min="0" max="100" value="100" />
+        </div>
+
+        <!-- Preset Cards Carousel -->
+        <div class="presets-carousel" id="presets-carousel"></div>
+      </section>
+
+      <!-- 2. MEITU BEAUTY RETOUCH PANEL -->
+      <section class="panel-view" id="panel-beauty">
+        <!-- Skin Tone Selector Chips -->
+        <div class="slider-group">
+          <div class="slider-header">
+            <span class="slider-label">Warna Kulit (Skin Tone)</span>
+            <span class="slider-value" id="val-skintone-name">Natural</span>
+          </div>
+          <div class="skintone-palette" id="skintone-chips">
+            <button type="button" class="skintone-item active" data-skintone="0" title="Warna Kulit Alami">
+              <span class="skintone-circle" style="background: linear-gradient(135deg, #f7d6bf, #e0b494);"></span>
+              <span class="skintone-tag">Asli</span>
+            </button>
+            <button type="button" class="skintone-item" data-skintone="1" title="Porcelain Ivory Glow">
+              <span class="skintone-circle" style="background: linear-gradient(135deg, #fff7ed, #fed7aa);"></span>
+              <span class="skintone-tag">Porcelain</span>
+            </button>
+            <button type="button" class="skintone-item" data-skintone="2" title="Cold Fair Alabaster">
+              <span class="skintone-circle" style="background: linear-gradient(135deg, #eff6ff, #fbcfe8);"></span>
+              <span class="skintone-tag">Cold Fair</span>
+            </button>
+            <button type="button" class="skintone-item" data-skintone="3" title="Creamy Peach Milk">
+              <span class="skintone-circle" style="background: linear-gradient(135deg, #fed7aa, #fda4af);"></span>
+              <span class="skintone-tag">Peach Milk</span>
+            </button>
+            <button type="button" class="skintone-item" data-skintone="4" title="Warm Golden Sun-kissed">
+              <span class="skintone-circle" style="background: linear-gradient(135deg, #fef08a, #f59e0b);"></span>
+              <span class="skintone-tag">Golden</span>
+            </button>
+            <button type="button" class="skintone-item" data-skintone="5" title="Youthful Rosy Blush">
+              <span class="skintone-circle" style="background: linear-gradient(135deg, #fce7f3, #fb7185);"></span>
+              <span class="skintone-tag">Rosy</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="slider-deck">
+          <div class="slider-group">
+            <div class="slider-header">
+              <span class="slider-label">Intensitas Warna Kulit</span>
+              <span class="slider-value" id="val-skintone-amt">50%</span>
+            </div>
+            <input type="range" class="slider-track" id="slider-skintone-amt" min="0" max="100" value="50" />
+          </div>
+
+          <div class="slider-group">
+            <div class="slider-header">
+              <span class="slider-label">Skin Smoothing (Pori Halus)</span>
+              <span class="slider-value" id="val-skin-smooth">45%</span>
+            </div>
+            <input type="range" class="slider-track" id="slider-skin-smooth" min="0" max="100" value="45" />
+          </div>
+
+          <div class="slider-group">
+            <div class="slider-header">
+              <span class="slider-label">Skin Radiance (Kilau Kaca)</span>
+              <span class="slider-value" id="val-skin-radiance">35%</span>
+            </div>
+            <input type="range" class="slider-track" id="slider-skin-radiance" min="0" max="100" value="35" />
+          </div>
+
+          <div class="slider-group">
+            <div class="slider-header">
+              <span class="slider-label">Teeth Whitening (Pemutih Gigi)</span>
+              <span class="slider-value" id="val-teeth-whitening">0%</span>
+            </div>
+            <input type="range" class="slider-track" id="slider-teeth-whitening" min="0" max="100" value="0" />
+          </div>
+
+          <div class="slider-group">
+            <div class="slider-header">
+              <span class="slider-label">Eye Brightener (Kilau Mata)</span>
+              <span class="slider-value" id="val-eye-brightener">0%</span>
+            </div>
+            <input type="range" class="slider-track" id="slider-eye-brightener" min="0" max="100" value="0" />
+          </div>
+        </div>
+      </section>
+
+      <!-- 2B. BACKGROUND BOKEH & CAMERA LENS PANEL -->
+      <section class="panel-view" id="panel-bokeh">
+        <div class="slider-group">
+          <div class="slider-header">
+            <span class="slider-label">Pilihan Lensa Kamera</span>
+            <span class="slider-value" id="val-bokeh-lens">50mm f/1.2</span>
+          </div>
+          <div class="subtabs-bar" id="bokeh-lens-chips">
+            <button type="button" class="subtab-btn active" data-lens="0" data-name="50mm f/1.2">50mm f/1.2</button>
+            <button type="button" class="subtab-btn" data-lens="1" data-name="85mm f/1.4">85mm f/1.4</button>
+            <button type="button" class="subtab-btn" data-lens="2" data-name="35mm f/1.4">35mm f/1.4</button>
+            <button type="button" class="subtab-btn" data-lens="3" data-name="Helios Swirly">Helios 58mm</button>
+            <button type="button" class="subtab-btn" data-lens="4" data-name="Anamorphic">Anamorphic</button>
+          </div>
+        </div>
+
+        <div class="slider-deck">
+          <div class="slider-group">
+            <div class="slider-header">
+              <span class="slider-label">Bukaan Lensa (Blur Bokeh)</span>
+              <span class="slider-value" id="val-bokeh-amount">0%</span>
+            </div>
+            <input type="range" class="slider-track" id="slider-bokeh-amount" min="0" max="100" value="0" />
+          </div>
+
+          <div class="slider-group">
+            <div class="slider-header">
+              <span class="slider-label">Kilau Orb Bokeh (Specular)</span>
+              <span class="slider-value" id="val-bokeh-highlight">40%</span>
+            </div>
+            <input type="range" class="slider-track" id="slider-bokeh-highlight" min="0" max="100" value="40" />
+          </div>
+
+          <div class="slider-group" style="margin-top:4px;">
+            <div class="slider-header">
+              <span class="slider-label">Presisi Area Fokus (AI + Kuas)</span>
+            </div>
+            <button type="button" class="btn-header" id="btn-auto-bokeh-mask" style="justify-content:center; width:100%; margin-bottom:6px; background:rgba(244,114,182,0.15); border-color:rgba(244,114,182,0.4);">
+              <span>✨ Deteksi Subjek AI Otomatis</span>
+            </button>
+            <div class="subtabs-bar" id="bokeh-brush-modes">
+              <button type="button" class="subtab-btn active" data-bmode="focus">Kuas Fokus (Tajam)</button>
+              <button type="button" class="subtab-btn" data-bmode="bokeh">Kuas Bokeh (Blur)</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. LIQUIFY / RESHAPE BRUSH PANEL -->
+      <section class="panel-view" id="panel-liquify">
+        <div class="subtabs-bar" id="liquify-tools">
+          <button type="button" class="subtab-btn active" data-mode="push">Tirus / Dorong</button>
+          <button type="button" class="subtab-btn" data-mode="shrink">Kecilkan</button>
+          <button type="button" class="subtab-btn" data-mode="enlarge">Besarkan Mata</button>
+          <button type="button" class="subtab-btn" data-mode="blemish">Hapus Noda</button>
+          <button type="button" class="subtab-btn" data-mode="reconstruct">Pulihkan</button>
+        </div>
+
+        <div class="slider-deck">
+          <div class="slider-group">
+            <div class="slider-header">
+              <span class="slider-label">Ukuran Kuas (Radius)</span>
+              <span class="slider-value" id="val-brush-size">45 px</span>
+            </div>
+            <input type="range" class="slider-track" id="slider-brush-size" min="15" max="120" value="45" />
+          </div>
+
+          <div class="slider-group">
+            <div class="slider-header">
+              <span class="slider-label">Kekuatan Kuas (Strength)</span>
+              <span class="slider-value" id="val-brush-strength">50%</span>
+            </div>
+            <input type="range" class="slider-track" id="slider-brush-strength" min="10" max="100" value="50" />
+          </div>
+
+          <button type="button" class="btn-header" id="btn-reset-liquify" style="justify-content:center; width:100%; margin-top:8px;">
+            <span>Reset Reshape Wajah</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- 4. COLOR GRADE PANEL -->
+      <section class="panel-view" id="panel-color">
+        <div class="subtabs-bar" id="color-subtabs">
+          <button type="button" class="subtab-btn active" data-tab="light">Cahaya</button>
+          <button type="button" class="subtab-btn" data-tab="color">Warna</button>
+          <button type="button" class="subtab-btn" data-tab="fx">Grain &amp; FX</button>
+        </div>
+
+        <!-- Light Deck -->
+        <div class="slider-deck" id="deck-light">
+          <div class="slider-group">
+            <div class="slider-header"><span class="slider-label">Exposure</span><span class="slider-value" id="val-exposure">0.00 EV</span></div>
+            <input type="range" class="slider-track" id="slider-exposure" min="-300" max="300" value="0" />
+          </div>
+          <div class="slider-group">
+            <div class="slider-header"><span class="slider-label">Contrast</span><span class="slider-value" id="val-contrast">0</span></div>
+            <input type="range" class="slider-track" id="slider-contrast" min="-100" max="100" value="0" />
+          </div>
+          <div class="slider-group">
+            <div class="slider-header"><span class="slider-label">Highlights</span><span class="slider-value" id="val-highlights">0</span></div>
+            <input type="range" class="slider-track" id="slider-highlights" min="-100" max="100" value="0" />
+          </div>
+          <div class="slider-group">
+            <div class="slider-header"><span class="slider-label">Shadows</span><span class="slider-value" id="val-shadows">0</span></div>
+            <input type="range" class="slider-track" id="slider-shadows" min="-100" max="100" value="0" />
+          </div>
+          <div class="slider-group">
+            <div class="slider-header"><span class="slider-label">Whites</span><span class="slider-value" id="val-whites">0</span></div>
+            <input type="range" class="slider-track" id="slider-whites" min="-100" max="100" value="0" />
+          </div>
+          <div class="slider-group">
+            <div class="slider-header"><span class="slider-label">Blacks</span><span class="slider-value" id="val-blacks">0</span></div>
+            <input type="range" class="slider-track" id="slider-blacks" min="-100" max="100" value="0" />
+          </div>
+        </div>
+
+        <!-- Color Deck -->
+        <div class="slider-deck" id="deck-color" style="display:none;">
+          <div class="slider-group">
+            <div class="slider-header"><span class="slider-label">Temperature (Suhu)</span><span class="slider-value" id="val-temp">0</span></div>
+            <input type="range" class="slider-track" id="slider-temp" min="-100" max="100" value="0" />
+          </div>
+          <div class="slider-group">
+            <div class="slider-header"><span class="slider-label">Tint (Corak)</span><span class="slider-value" id="val-tint">0</span></div>
+            <input type="range" class="slider-track" id="slider-tint" min="-100" max="100" value="0" />
+          </div>
+          <div class="slider-group">
+            <div class="slider-header"><span class="slider-label">Vibrance</span><span class="slider-value" id="val-vibrance">0</span></div>
+            <input type="range" class="slider-track" id="slider-vibrance" min="-100" max="100" value="0" />
+          </div>
+          <div class="slider-group">
+            <div class="slider-header"><span class="slider-label">Saturation</span><span class="slider-value" id="val-saturation">0</span></div>
+            <input type="range" class="slider-track" id="slider-saturation" min="-100" max="100" value="0" />
+          </div>
+        </div>
+
+        <!-- FX Deck -->
+        <div class="slider-deck" id="deck-fx" style="display:none;">
+          <div class="slider-group">
+            <div class="slider-header"><span class="slider-label">Clarity (Pop Midtone)</span><span class="slider-value" id="val-clarity">0</span></div>
+            <input type="range" class="slider-track" id="slider-clarity" min="-100" max="100" value="0" />
+          </div>
+          <div class="slider-group">
+            <div class="slider-header"><span class="slider-label">Pro-Mist Glow / Bloom</span><span class="slider-value" id="val-glow">0%</span></div>
+            <input type="range" class="slider-track" id="slider-glow" min="0" max="100" value="0" />
+          </div>
+          <div class="slider-group">
+            <div class="slider-header"><span class="slider-label">Sharpening (Ketajaman)</span><span class="slider-value" id="val-sharpness">0%</span></div>
+            <input type="range" class="slider-track" id="slider-sharpness" min="0" max="100" value="0" />
+          </div>
+          <div class="slider-group">
+            <div class="slider-header"><span class="slider-label">Vignette</span><span class="slider-value" id="val-vignette">0%</span></div>
+            <input type="range" class="slider-track" id="slider-vignette" min="0" max="100" value="0" />
+          </div>
+          <div class="slider-group">
+            <div class="slider-header"><span class="slider-label">Film Grain (Bintik Film)</span><span class="slider-value" id="val-grain-intensity">0%</span></div>
+            <input type="range" class="slider-track" id="slider-grain-intensity" min="0" max="100" value="0" />
+          </div>
+          <div class="slider-group">
+            <div class="slider-header"><span class="slider-label">Grain Size (Ukuran Bintik)</span><span class="slider-value" id="val-grain-size">10</span></div>
+            <input type="range" class="slider-track" id="slider-grain-size" min="5" max="50" value="10" />
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. FRAMES & DATE STAMP PANEL -->
+      <section class="panel-view" id="panel-frames">
+        <div class="slider-group">
+          <div class="slider-header"><span class="slider-label">Gaya Bingkai Foto</span></div>
+          <div class="subtabs-bar" id="frame-styles">
+            <button type="button" class="subtab-btn active" data-frame="none">Tanpa Bingkai</button>
+            <button type="button" class="subtab-btn" data-frame="polaroid">Polaroid</button>
+            <button type="button" class="subtab-btn" data-frame="film35mm">35mm Roll Film</button>
+            <button type="button" class="subtab-btn" data-frame="darkroom">Darkroom Hitam</button>
+            <button type="button" class="subtab-btn" data-frame="minimal">Minimal Putih</button>
+          </div>
+        </div>
+
+        <div class="slider-deck">
+          <div class="slider-group">
+            <div class="slider-header">
+              <span class="slider-label">Cap Tanggal Analog (Date Stamp)</span>
+              <label style="cursor:pointer; display:flex; align-items:center; gap:6px;">
+                <input type="checkbox" id="check-date-stamp" style="accent-color:var(--accent-primary);" />
+                <span>Aktifkan</span>
+              </label>
+            </div>
+            <input type="text" id="input-date-text" value="'98 11 26" placeholder="Contoh: '98 11 26" style="background:rgba(255,255,255,0.08); border:1px solid var(--border-subtle); color:#fff; border-radius:6px; padding:6px 10px; font-family:var(--font-mono); font-size:0.8rem; width:100%; outline:none;" />
+          </div>
+
+          <div class="slider-group" id="group-polaroid-caption">
+            <div class="slider-header"><span class="slider-label">Catatan Polaroid (Caption)</span></div>
+            <input type="text" id="input-polaroid-caption" placeholder="Tuliskan catatan kenangan..." style="background:rgba(255,255,255,0.08); border:1px solid var(--border-subtle); color:#fff; border-radius:6px; padding:6px 10px; font-size:0.8rem; width:100%; outline:none;" />
+          </div>
+        </div>
+      </section>
+    </aside>
+
+    <!-- Floating Bottom Navigation Dock -->
+    <nav class="floating-dock">
+      <button type="button" class="dock-item active" data-panel="presets">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+          <circle cx="12" cy="12" r="9"/>
+          <path d="M12 3a9 9 0 0 1 0 18Z" fill="currentColor"/>
+        </svg>
+        <span class="dock-label">Film LUTs</span>
+      </button>
+
+      <button type="button" class="dock-item" data-panel="beauty">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+          <path d="M12 2l2.4 7.2L21.6 12l-7.2 2.4L12 21.6l-2.4-7.2L2.4 12l7.2-2.4z"/>
+        </svg>
+        <span class="dock-label">Beauty Retouch</span>
+      </button>
+
+      <button type="button" class="dock-item" data-panel="bokeh">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+          <circle cx="12" cy="12" r="9"/>
+          <circle cx="12" cy="12" r="3"/>
+          <line x1="12" y1="3" x2="15" y2="9"/>
+          <line x1="20.5" y1="9" x2="14.5" y2="12"/>
+          <line x1="15" y1="20.5" x2="12" y2="15"/>
+          <line x1="3.5" y1="15" x2="9.5" y2="12"/>
+        </svg>
+        <span class="dock-label">Bokeh Lensa</span>
+      </button>
+
+      <button type="button" class="dock-item" data-panel="liquify">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+          <path d="M15 4V2"/>
+          <path d="M15 16v-2"/>
+          <path d="M8 9h2"/>
+          <path d="M20 9h2"/>
+          <circle cx="15" cy="9" r="7"/>
+          <path d="M4 19.5a2.5 2.5 0 0 1 5 0v1.5H4z"/>
+        </svg>
+        <span class="dock-label">Reshape Wajah</span>
+      </button>
+
+      <button type="button" class="dock-item" data-panel="color">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+          <line x1="4" y1="21" x2="4" y2="14"/>
+          <line x1="4" y1="10" x2="4" y2="3"/>
+          <line x1="12" y1="21" x2="12" y2="12"/>
+          <line x1="12" y1="8" x2="12" y2="3"/>
+          <line x1="20" y1="21" x2="20" y2="16"/>
+          <line x1="20" y1="12" x2="20" y2="3"/>
+          <circle cx="4" cy="12" r="2" fill="currentColor"/>
+          <circle cx="12" cy="10" r="2" fill="currentColor"/>
+          <circle cx="20" cy="14" r="2" fill="currentColor"/>
+        </svg>
+        <span class="dock-label">Warna &amp; Tone</span>
+      </button>
+
+      <button type="button" class="dock-item" data-panel="frames">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+          <rect x="3" y="3" width="18" height="18" rx="2"/>
+          <rect x="7" y="7" width="10" height="10"/>
+        </svg>
+        <span class="dock-label">Bingkai &amp; Date</span>
+      </button>
+
+      <button type="button" class="dock-item" id="btn-toggle-split">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+          <rect x="3" y="3" width="18" height="18" rx="3"/>
+          <line x1="12" y1="3" x2="12" y2="21"/>
+        </svg>
+        <span class="dock-label">Split View</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Export Modal Dialog -->
+  <div class="modal-overlay" id="modal-export">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 class="modal-title">Ekspor Foto Resolusi Penuh</h3>
+        <button type="button" class="modal-close" id="btn-close-export">&times;</button>
+      </div>
+
+      <div class="export-options">
+        <div class="slider-group">
+          <span class="slider-label">Format Gambar</span>
+          <div class="subtabs-bar" id="export-format-chips">
+            <button type="button" class="subtab-btn active" data-fmt="image/jpeg">JPEG (Ukuran Ringan)</button>
+            <button type="button" class="subtab-btn" data-fmt="image/png">PNG (Lossless Kualitas Tinggi)</button>
+          </div>
+        </div>
+
+        <div class="slider-group" id="group-export-quality">
+          <div class="slider-header">
+            <span class="slider-label">Kualitas JPEG</span>
+            <span class="slider-value" id="val-export-quality">95%</span>
+          </div>
+          <input type="range" class="slider-track" id="slider-export-quality" min="70" max="100" value="95" />
+        </div>
+
+        <div style="font-size:0.75rem; color:var(--text-subtle); padding: 4px 0;" id="export-resolution-info">
+          Resolusi Ekspor: 1080 x 1350 px (100% GPU Native)
+        </div>
+
+        <button type="button" class="btn-full-accent" id="btn-confirm-export">
+          Unduh Foto Sekarang
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Pill -->
+  <div class="toast-msg" id="toast">Siap</div>
+
+  <!-- Main ES Module Script -->
+  <script type="module" src="./src/ui/app.js"></script>
+</body>
+</html>
