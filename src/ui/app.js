@@ -428,12 +428,8 @@ class GradingStudioApp {
     this.renderer.setLutTexture(tex);
     this.params.lutStage = preset.lut_stage || "early";
 
-    // Set default sliders from preset recipe
-    if (preset.default_sliders) {
-      Object.assign(this.params, preset.default_sliders);
-      this.syncAllSliderInputs();
-    }
-
+    // Presets in Film LUTs now strictly apply the 3D color grade without
+    // wiping or overriding user's manual adjustments in other panels (beauty, bokeh, tone).
     this.requestRender();
     this.showToast(`Filter: ${preset.display_label || preset.look_name}`);
   }
