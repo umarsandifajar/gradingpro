@@ -943,6 +943,169 @@ html, body {
   margin-top: 10px;
 }
 
+/* Inline Export Support Prompt */
+.export-support-prompt {
+  margin-top: 12px;
+  padding: 10px 14px;
+  background: rgba(56, 189, 248, 0.08);
+  border: 1px solid rgba(56, 189, 248, 0.22);
+  border-radius: var(--radius-md);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  user-select: none;
+}
+
+.export-support-prompt:hover {
+  background: rgba(56, 189, 248, 0.14);
+  border-color: rgba(56, 189, 248, 0.4);
+  transform: translateY(-1px);
+}
+
+.export-support-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.export-support-icon {
+  font-size: 1.15rem;
+}
+
+.export-support-label {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #f1f5f9;
+}
+
+.export-support-badge {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #38bdf8;
+  letter-spacing: 0.02em;
+}
+
+/* Support Bestie Modal Dialog */
+.modal-support-box {
+  position: relative;
+  width: 100%;
+  max-width: 360px;
+  background: #0d1017;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 24px;
+  padding: 26px 20px 22px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  animation: modalPopIn 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes modalPopIn {
+  from {
+    opacity: 0;
+    transform: scale(0.93) translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.modal-support-close {
+  position: absolute;
+  top: 14px;
+  right: 18px;
+  background: none;
+  border: none;
+  color: #94a3b8;
+  font-size: 1.4rem;
+  line-height: 1;
+  cursor: pointer;
+  padding: 4px 8px;
+  border-radius: 8px;
+  transition: color 0.15s ease, background 0.15s ease;
+}
+
+.modal-support-close:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.modal-support-title {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 1.35rem;
+  font-weight: 800;
+  color: #ffffff;
+  margin: 0 0 6px 0;
+  letter-spacing: -0.02em;
+}
+
+.modal-support-subtitle {
+  font-size: 0.84rem;
+  color: #94a3b8;
+  font-weight: 500;
+  margin: 0 0 16px 0;
+  max-width: 290px;
+  line-height: 1.4;
+}
+
+.modal-support-card-wrap {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  margin-bottom: 4px;
+}
+
+.qris-card-img {
+  width: 100%;
+  max-width: 272px;
+  height: auto;
+  border-radius: 18px;
+  box-shadow: 0 14px 35px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.08);
+  display: block;
+}
+
+.modal-support-paypal-text {
+  font-size: 0.82rem;
+  color: #94a3b8;
+  font-weight: 500;
+  margin: 16px 0 12px 0;
+}
+
+.btn-paypal-gradient {
+  width: 100%;
+  max-width: 272px;
+  height: 46px;
+  border-radius: 9999px;
+  background: linear-gradient(90deg, #3bc6f1 0%, #9098fa 100%);
+  color: #080d1a;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 0.95rem;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform 0.15s ease, filter 0.15s ease, box-shadow 0.15s ease;
+  box-shadow: 0 4px 18px rgba(59, 198, 241, 0.28);
+}
+
+.btn-paypal-gradient:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.06);
+  box-shadow: 0 6px 24px rgba(59, 198, 241, 0.45);
+}
+
+.btn-paypal-gradient:active {
+  transform: translateY(1px);
+  filter: brightness(0.96);
+}
+
 /* Toast Notifications */
 .toast-msg {
   position: fixed;

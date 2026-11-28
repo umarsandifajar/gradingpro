@@ -102,6 +102,7 @@ class GradingStudioApp {
     this.initBokehControls();
     this.initFrameControls();
     this.initExportModal();
+    this.initSupportModal();
     this.initResizeObserver();
 
     // Preload Identity and initial neutral LUT (None / Asli)
@@ -1213,10 +1214,61 @@ class GradingStudioApp {
         link.click();
         URL.revokeObjectURL(link.href);
         this.showToast(`Foto berhasil diekspor: ${filename}`);
+
+        // Gracefully open Support Bestie modal after export download
+        setTimeout(() => {
+          const supportModal = document.getElementById("modal-support");
+          if (supportModal) supportModal.classList.add("active");
+        }, 650);
       },
       format,
       quality
     );
+  }
+
+  initSupportModal() {
+    const modal = document.getElementById("modal-support");
+    const btnOpenDock = document.getElementById("btn-open-support");
+    const btnClose = document.getElementById("btn-close-support");
+    const btnExportSupport = document.getElementById("btn-export-support");
+
+    if (!modal) return;
+
+    const openModal = () => {
+      modal.classList.add("active");
+    };
+
+    const closeModal = () => {
+      modal.classList.remove("active");
+    };
+
+    if (btnOpenDock) {
+      btnOpenDock.addEventListener("click", () => {
+        openModal();
+      });
+    }
+
+    if (btnExportSupport) {
+      btnExportSupport.addEventListener("click", () => {
+        const exportModal = document.getElementById("modal-export");
+        if (exportModal) exportModal.classList.remove("active");
+        openModal();
+      });
+    }
+
+    if (btnClose) {
+      btnClose.addEventListener("click", closeModal);
+    }
+
+    modal.addEventListener("click", (e) => {
+      if (e.target === modal) closeModal();
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && modal.classList.contains("active")) {
+        closeModal();
+      }
+    });
   }
 }
 

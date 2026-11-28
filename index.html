@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./src/ui/styles.css?v=1.1.0" />
+  <link rel="stylesheet" href="./src/ui/styles.css?v=1.2.0" />
 </head>
 <body>
   <div class="app-container">
@@ -481,6 +481,13 @@
         </svg>
         <span class="dock-label">Split View</span>
       </button>
+
+      <button type="button" class="dock-item" id="btn-open-support" title="Support Bestie">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+          <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+        </svg>
+        <span class="dock-label">Support</span>
+      </button>
     </nav>
   </div>
 
@@ -516,7 +523,34 @@
         <button type="button" class="btn-full-accent" id="btn-confirm-export">
           Unduh Foto Sekarang
         </button>
+
+        <div class="export-support-prompt" id="btn-export-support" role="button" tabindex="0">
+          <div class="export-support-left">
+            <span class="export-support-icon">☕</span>
+            <span class="export-support-label">Suka hasilnya? Support bestie</span>
+          </div>
+          <span class="export-support-badge">QRIS / PayPal &rarr;</span>
+        </div>
       </div>
+    </div>
+  </div>
+
+  <!-- Support Bestie Modal Dialog -->
+  <div class="modal-overlay" id="modal-support">
+    <div class="modal-support-box">
+      <button type="button" class="modal-support-close" id="btn-close-support" aria-label="Tutup">&times;</button>
+      <h3 class="modal-support-title">Support bestie</h3>
+      <p class="modal-support-subtitle">Scan the QRIS with any banking or e-wallet app.</p>
+
+      <div class="modal-support-card-wrap">
+        <img src="./assets/donation/qris_card.png" alt="QRIS Gopay Merchant Kang Software, Digital & ..." class="qris-card-img" />
+      </div>
+
+      <p class="modal-support-paypal-text">Outside Indonesia? Donate via PayPal.</p>
+
+      <a href="https://www.paypal.com/paypalme/sandianaremix" target="_blank" rel="noopener noreferrer" class="btn-paypal-gradient">
+        PayPal
+      </a>
     </div>
   </div>
 
@@ -524,6 +558,6 @@
   <div class="toast-msg" id="toast">Siap</div>
 
   <!-- Main ES Module Script -->
-  <script type="module" src="./src/ui/app.js?v=1.1.0"></script>
+  <script type="module" src="./src/ui/app.js?v=1.2.0"></script>
 </body>
 </html>
