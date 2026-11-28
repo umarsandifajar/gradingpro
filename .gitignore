@@ -1,11 +1,16 @@
 # Dependencies & Cloned references
 node_modules/
+promo-video/node_modules/
+promo-video/out/
 looklite/
+
+# Media output & temporary renders
+*.mp4
+*.tmp
+*.log
 
 # System & Editor files
 .DS_Store
 Thumbs.db
 .vscode/
 .idea/
-*.log
-*.tmp

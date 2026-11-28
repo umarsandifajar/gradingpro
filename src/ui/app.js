@@ -25,7 +25,7 @@ class GradingStudioApp {
     this.bokeh = new BokehEngine();
 
     // Active state
-    this.activePresetId = "meitu.cream_skin";
+    this.activePresetId = "none";
     this.activeBrand = "beauty";
     this.activeCropRatio = "original";
     this.activeFrame = "none";
@@ -42,7 +42,7 @@ class GradingStudioApp {
     this.lutTextures = new Map();
     this.currentLutTex = null;
 
-    // Parameters state
+    // Parameters state (Pure neutral: original photo untouched)
     this.params = {
       lutSize: 17.0,
       lutIntensity: 1.0,
@@ -50,37 +50,37 @@ class GradingStudioApp {
       showBefore: false,
       splitPos: -1.0,
 
-      // Light & Tone
-      exposure: 0.15,
-      contrast: -8.0,
-      highlights: -12.0,
-      shadows: 18.0,
-      whites: 10.0,
-      blacks: 8.0,
+      // Light & Tone (Neutral 0)
+      exposure: 0.0,
+      contrast: 0.0,
+      highlights: 0.0,
+      shadows: 0.0,
+      whites: 0.0,
+      blacks: 0.0,
 
-      // Color & WB
-      temp: 4.0,
-      tint: 6.0,
-      vibrance: 4.0,
-      saturation: -6.0,
+      // Color & WB (Neutral 0)
+      temp: 0.0,
+      tint: 0.0,
+      vibrance: 0.0,
+      saturation: 0.0,
 
-      // Meitu Beauty
-      skin_smooth: 50.0,
-      skin_radiance: 40.0,
-      skin_tone_mode: 1, // 1 = Porcelain
-      skin_tone_amt: 45.0,
+      // Meitu Beauty (Neutral 0 - tidak mengubah wajah kecuali diatur pengguna)
+      skin_smooth: 0.0,
+      skin_radiance: 0.0,
+      skin_tone_mode: 0, // 0 = Asli
+      skin_tone_amt: 0.0,
       teeth_whitening: 0.0,
       eye_brightener: 0.0,
 
-      // Creative FX
-      clarity: -6.0,
-      glow: 25.0,
-      sharpness: 10.0,
+      // Creative FX (Neutral 0)
+      clarity: 0.0,
+      glow: 0.0,
+      sharpness: 0.0,
       vignette: 0.0,
       grain_intensity: 0.0,
       grain_size: 10.0,
 
-      // Background Bokeh & Lens
+      // Background Bokeh & Lens (Neutral 0)
       bokeh_amount: 0.0,
       bokeh_lens: 0,
       bokeh_highlight: 40.0,
@@ -104,12 +104,14 @@ class GradingStudioApp {
     this.initExportModal();
     this.initResizeObserver();
 
-    // Preload Identity and initial Beauty LUT
+    // Preload Identity and initial neutral LUT (None / Asli)
     const identityLut = createIdentityLut(17);
     this.identityTex = uploadLutToGL(this.renderer.gl, identityLut.data, 17);
     this.lutTextures.set("identity", this.identityTex);
 
-    this.loadPreset(this.activePresetId);
+    // Initial state: Pure original photo (None)
+    this.setNonePreset(true);
+    this.syncAllSliderInputs();
 
     // Load default vector silhouette portrait
     await this.loadSampleImage("./assets/samples/silhouette.svg");
@@ -313,6 +315,29 @@ class GradingStudioApp {
     if (!container) return;
 
     container.innerHTML = "";
+
+    // 0. Dedicated "None" / "Tanpa Filter" Card (Always first)
+    const noneCard = document.createElement("div");
+    noneCard.className = `preset-card ${this.activePresetId === "none" ? "active" : ""}`;
+    noneCard.dataset.id = "none";
+    noneCard.innerHTML = `
+      <div class="preset-swatch" style="background: radial-gradient(circle at 50% 50%, #222738 0%, #0d1017 100%); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; box-shadow: inset 0 0 12px rgba(0,0,0,0.6);">
+        <span class="preset-tag-pill" style="border-color: rgba(255,255,255,0.35); color:#f1f5f9; background:rgba(255,255,255,0.12); font-weight:800;">ASLI</span>
+        <span class="preset-lut-sub" style="color: #94a3b8; font-weight:700;">RAW</span>
+      </div>
+      <div class="preset-meta">
+        <div class="preset-name">None</div>
+      </div>
+    `;
+
+    noneCard.onclick = () => {
+      container.querySelectorAll(".preset-card").forEach((c) => c.classList.remove("active"));
+      noneCard.classList.add("active");
+      this.setNonePreset();
+    };
+
+    container.appendChild(noneCard);
+
     const filtered = PRESETS.filter((p) => p.camera_system === this.activeBrand);
 
     const BRAND_GRADIENTS = {
@@ -354,7 +379,32 @@ class GradingStudioApp {
     });
   }
 
+  setNonePreset(silent = false) {
+    this.activePresetId = "none";
+    this.renderer.setLutTexture(this.identityTex);
+    this.params.lutSize = 17.0;
+
+    const badge = document.getElementById("active-look-badge");
+    if (badge) badge.textContent = "None (Asli)";
+
+    // Update active highlight on cards in DOM
+    const container = document.getElementById("presets-carousel");
+    if (container) {
+      container.querySelectorAll(".preset-card").forEach((c) => {
+        c.classList.toggle("active", c.dataset.id === "none");
+      });
+    }
+
+    this.requestRender();
+    if (!silent) this.showToast("Filter: None (Foto Asli)");
+  }
+
   loadPreset(presetId) {
+    if (presetId === "none") {
+      this.setNonePreset();
+      return;
+    }
+
     this.activePresetId = presetId;
     const preset = PRESETS.find((p) => p.preset_id === presetId);
     if (!preset) return;
@@ -532,6 +582,7 @@ class GradingStudioApp {
   }
 
   resetAllAdjustments() {
+    this.setNonePreset(true);
     Object.assign(this.params, {
       exposure: 0,
       contrast: 0,
@@ -557,9 +608,18 @@ class GradingStudioApp {
       grain_size: 10,
     });
 
+    const stChips = document.getElementById("skintone-chips");
+    if (stChips) {
+      stChips.querySelectorAll(".skintone-item").forEach((b) => {
+        b.classList.toggle("active", b.dataset.skintone === "0");
+      });
+      const valEl = document.getElementById("val-skintone-name");
+      if (valEl) valEl.textContent = "Asli";
+    }
+
     this.syncAllSliderInputs();
     this.requestRender();
-    this.showToast("Semua penyesuaian direset ke 0");
+    this.showToast("Semua penyesuaian direset ke 0 (None)");
   }
 
   /* --------------------------------------------------------------------------
