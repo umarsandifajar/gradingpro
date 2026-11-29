@@ -93,6 +93,7 @@ class GradingStudioApp {
   async init() {
     this.initBrandTabs();
     this.initPresetCarousel();
+    this.initLightroomCarousel();
     this.initSliderEvents();
     this.initDockNavigation();
     this.initRatioBar();
@@ -223,13 +224,18 @@ class GradingStudioApp {
     displayW = Math.max(120, Math.round(displayW));
     displayH = Math.max(120, Math.round(displayH));
 
-    this.glCanvas.width = displayW;
-    this.glCanvas.height = displayH;
+    // Use devicePixelRatio for razor-sharp HiDPI/Retina preview rendering
+    const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    const backingW = Math.min(this.imgWidth, Math.round(displayW * dpr));
+    const backingH = Math.min(this.imgHeight, Math.round(displayH * dpr));
+
+    this.glCanvas.width = backingW;
+    this.glCanvas.height = backingH;
     this.glCanvas.style.width = `${displayW}px`;
     this.glCanvas.style.height = `${displayH}px`;
 
-    this.overlayCanvas.width = displayW;
-    this.overlayCanvas.height = displayH;
+    this.overlayCanvas.width = backingW;
+    this.overlayCanvas.height = backingH;
     this.overlayCanvas.style.width = `${displayW}px`;
     this.overlayCanvas.style.height = `${displayH}px`;
   }
@@ -387,6 +393,57 @@ class GradingStudioApp {
     });
   }
 
+  initLightroomCarousel() {
+    const container = document.getElementById("lightroom-carousel");
+    if (!container) return;
+
+    container.innerHTML = "";
+
+    // 0. Dedicated "None" / "Tanpa Filter" Card (Always first)
+    const noneCard = document.createElement("div");
+    noneCard.className = `preset-card ${this.activePresetId === "none" ? "active" : ""}`;
+    noneCard.dataset.id = "none";
+    noneCard.innerHTML = `
+      <div class="preset-swatch" style="background: radial-gradient(circle at 50% 50%, #222738 0%, #0d1017 100%); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; box-shadow: inset 0 0 12px rgba(0,0,0,0.6);">
+        <span class="preset-tag-pill" style="border-color: rgba(255,255,255,0.35); color:#f1f5f9; background:rgba(255,255,255,0.12); font-weight:800;">ASLI</span>
+        <span class="preset-lut-sub" style="color: #94a3b8; font-weight:700;">RAW</span>
+      </div>
+      <div class="preset-meta">
+        <div class="preset-name">None</div>
+      </div>
+    `;
+
+    noneCard.onclick = () => {
+      this.setNonePreset();
+    };
+
+    container.appendChild(noneCard);
+
+    const lrGrad = "linear-gradient(135deg, #0ea5e9, #38bdf8, #5eead4)";
+
+    LIGHTROOM_PRESETS.forEach((preset) => {
+      const card = document.createElement("div");
+      card.className = `preset-card ${preset.preset_id === this.activePresetId ? "active" : ""}`;
+      card.dataset.id = preset.preset_id;
+
+      card.innerHTML = `
+        <div class="preset-swatch" style="background: ${lrGrad}; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; box-shadow: inset 0 0 12px rgba(0,0,0,0.3);">
+          <span class="preset-tag-pill">${preset.tag || "LR"}</span>
+          <span class="preset-lut-sub">.cube</span>
+        </div>
+        <div class="preset-meta">
+          <div class="preset-name">${preset.display_label || preset.look_name}</div>
+        </div>
+      `;
+
+      card.onclick = () => {
+        this.loadPreset(preset.preset_id);
+      };
+
+      container.appendChild(card);
+    });
+  }
+
   setNonePreset(silent = false) {
     this.activePresetId = "none";
     this.renderer.setLutTexture(this.identityTex);
@@ -395,13 +452,15 @@ class GradingStudioApp {
     const badge = document.getElementById("active-look-badge");
     if (badge) badge.textContent = "None (Asli)";
 
-    // Update active highlight on cards in DOM
-    const container = document.getElementById("presets-carousel");
-    if (container) {
-      container.querySelectorAll(".preset-card").forEach((c) => {
-        c.classList.toggle("active", c.dataset.id === "none");
-      });
-    }
+    // Update active highlight on cards in BOTH carousels
+    ["presets-carousel", "lightroom-carousel"].forEach((cid) => {
+      const container = document.getElementById(cid);
+      if (container) {
+        container.querySelectorAll(".preset-card").forEach((c) => {
+          c.classList.toggle("active", c.dataset.id === "none");
+        });
+      }
+    });
 
     this.requestRender();
     if (!silent) this.showToast("Filter: None (Foto Asli)");
@@ -414,6 +473,16 @@ class GradingStudioApp {
     }
 
     this.activePresetId = presetId;
+
+    // Sync active highlight across BOTH carousels
+    ["presets-carousel", "lightroom-carousel"].forEach((cid) => {
+      const container = document.getElementById(cid);
+      if (container) {
+        container.querySelectorAll(".preset-card").forEach((c) => {
+          c.classList.toggle("active", c.dataset.id === presetId);
+        });
+      }
+    });
 
     // Look in FILM_PRESETS first, then LIGHTROOM_PRESETS
     const preset =
@@ -504,14 +573,25 @@ class GradingStudioApp {
       }
     };
 
-    // LUT Intensity
+    // LUT Intensity (shared between Film LUTs & Lightroom)
     const intensitySlider = document.getElementById("slider-lut-intensity");
     const intensityVal = document.getElementById("val-lut-intensity");
-    if (intensitySlider && intensityVal) {
-      intensitySlider.addEventListener("input", (e) => {
-        intensityVal.textContent = `${e.target.value}%`;
-        this.requestRender();
-      });
+    const lrIntensitySlider = document.getElementById("slider-lr-intensity");
+    const lrIntensityVal = document.getElementById("val-lr-intensity");
+
+    const syncIntensity = (val) => {
+      if (intensitySlider) intensitySlider.value = val;
+      if (intensityVal) intensityVal.textContent = `${val}%`;
+      if (lrIntensitySlider) lrIntensitySlider.value = val;
+      if (lrIntensityVal) lrIntensityVal.textContent = `${val}%`;
+      this.requestRender();
+    };
+
+    if (intensitySlider) {
+      intensitySlider.addEventListener("input", (e) => syncIntensity(e.target.value));
+    }
+    if (lrIntensitySlider) {
+      lrIntensitySlider.addEventListener("input", (e) => syncIntensity(e.target.value));
     }
 
     // Light sliders

@@ -8,8 +8,7 @@ export const BRAND_CATEGORIES = {
   "hasselblad": { "name": "HASSELBLAD", "icon": "\ud83d\udd36", "color": "#fb923c" },
   "rico":   { "name": "RICOH GR", "icon": "\u26aa", "color": "#a3a3a3" },
   "vintage": { "name": "VINTAGE", "icon": "\ud83c\udf9e\ufe0f", "color": "#c084fc" },
-  "ilford": { "name": "ILFORD B&W", "icon": "\u26ab", "color": "#737373" },
-  "lightroom": { "name": "LIGHTROOM", "icon": "\u2601\ufe0f", "color": "#5eead4" }
+  "ilford": { "name": "ILFORD B&W", "icon": "\u26ab", "color": "#737373" }
 };
 
 export const PRESETS = [
