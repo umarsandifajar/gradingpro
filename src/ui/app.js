@@ -9,7 +9,10 @@ import { LiquifyEngine } from "../engine/liquify-engine.js";
 import { FrameEngine } from "../engine/frame-engine.js";
 import { BokehEngine } from "../engine/bokeh-engine.js";
 import { parseCube, uploadLutToGL, createIdentityLut } from "../engine/lut-loader.js";
-import { PRESETS, BRAND_CATEGORIES } from "../data/presets.js";
+import { PRESETS as FILM_PRESETS, BRAND_CATEGORIES } from "../data/presets.js";
+import { PRESETS as LIGHTROOM_PRESETS } from "../data/lightroom/presets.js";
+const ALL_PRESETS = FILM_PRESETS.concat(LIGHTROOM_PRESETS);
+import { PRESETS as LIGHTROOM_PRESETS } from "../data/lightroom/presets.js";
 import { getLutUint8Array, LUT_SIZE } from "../data/luts-bundle.js";
 
 class GradingStudioApp {
@@ -340,6 +343,29 @@ class GradingStudioApp {
     container.appendChild(noneCard);
 
     const filtered = PRESETS.filter((p) => p.camera_system === this.activeBrand);
+    // Include Lightroom custom presets if active brand is "lightroom"
+    const lightroomFiltered = LIGHTROOM_PRESETS.filter((p) => p.camera_system === this.activeBrand);
+    const combined = filtered.concat(lightroomFiltered);
+    combined.forEach((preset) => {
+      const card = document.createElement("div");
+      card.className = `preset-card ${preset.preset_id === this.activePresetId ? "active" : ""}`;
+      card.dataset.id = preset.preset_id;
+
+      const swatchGrad = BRAND_GRADIENTS[preset.camera_system] || "linear-gradient(135deg, #f59e0b, #12151f)";
+
+      card.innerHTML = `
+        <div class="preset-swatch" style="background: ${swatchGrad}; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; box-shadow: inset 0 0 12px rgba(0,0,0,0.3);"><span class="preset-tag-pill">${preset.tag || "LUT"}</span><span class="preset-lut-sub">17³ 3D</span></div>
+        <div class="preset-meta"><div class="preset-name">${preset.display_label || preset.look_name}</div></div>
+      `;
+
+      card.onclick = () => {
+        container.querySelectorAll(".preset-card").forEach((c) => c.classList.remove("active"));
+        card.classList.add("active");
+        this.loadPreset(preset.preset_id);
+      };
+
+      container.appendChild(card);
+    });
 
     const BRAND_GRADIENTS = {
       beauty: "linear-gradient(135deg, #f472b6, #fda4af, #fbcfe8)",
