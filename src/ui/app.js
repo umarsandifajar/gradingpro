@@ -10,9 +10,7 @@ import { FrameEngine } from "../engine/frame-engine.js";
 import { BokehEngine } from "../engine/bokeh-engine.js";
 import { parseCube, uploadLutToGL, createIdentityLut } from "../engine/lut-loader.js";
 import { PRESETS as FILM_PRESETS, BRAND_CATEGORIES } from "../data/presets.js";
-import { PRESETS as LIGHTROOM_PRESETS } from "../data/lightroom/presets.js";
-const ALL_PRESETS = FILM_PRESETS.concat(LIGHTROOM_PRESETS);
-import { PRESETS as LIGHTROOM_PRESETS } from "../data/lightroom/presets.js";
+import { LIGHTROOM_PRESETS } from "../data/lightroom/presets.js";
 import { getLutUint8Array, LUT_SIZE } from "../data/luts-bundle.js";
 
 class GradingStudioApp {
@@ -342,31 +340,6 @@ class GradingStudioApp {
 
     container.appendChild(noneCard);
 
-    const filtered = PRESETS.filter((p) => p.camera_system === this.activeBrand);
-    // Include Lightroom custom presets if active brand is "lightroom"
-    const lightroomFiltered = LIGHTROOM_PRESETS.filter((p) => p.camera_system === this.activeBrand);
-    const combined = filtered.concat(lightroomFiltered);
-    combined.forEach((preset) => {
-      const card = document.createElement("div");
-      card.className = `preset-card ${preset.preset_id === this.activePresetId ? "active" : ""}`;
-      card.dataset.id = preset.preset_id;
-
-      const swatchGrad = BRAND_GRADIENTS[preset.camera_system] || "linear-gradient(135deg, #f59e0b, #12151f)";
-
-      card.innerHTML = `
-        <div class="preset-swatch" style="background: ${swatchGrad}; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; box-shadow: inset 0 0 12px rgba(0,0,0,0.3);"><span class="preset-tag-pill">${preset.tag || "LUT"}</span><span class="preset-lut-sub">17³ 3D</span></div>
-        <div class="preset-meta"><div class="preset-name">${preset.display_label || preset.look_name}</div></div>
-      `;
-
-      card.onclick = () => {
-        container.querySelectorAll(".preset-card").forEach((c) => c.classList.remove("active"));
-        card.classList.add("active");
-        this.loadPreset(preset.preset_id);
-      };
-
-      container.appendChild(card);
-    });
-
     const BRAND_GRADIENTS = {
       beauty: "linear-gradient(135deg, #f472b6, #fda4af, #fbcfe8)",
       poles: "linear-gradient(135deg, #0284c7, #38bdf8, #fbbf24)",
@@ -377,19 +350,27 @@ class GradingStudioApp {
       rico: "linear-gradient(135deg, #334155, #64748b, #94a3b8)",
       vintage: "linear-gradient(135deg, #9333ea, #ec4899, #f59e0b)",
       ilford: "linear-gradient(135deg, #0f172a, #475569, #94a3b8)",
+      lightroom: "linear-gradient(135deg, #0ea5e9, #5eead4, #38bdf8)",
     };
 
-    filtered.forEach((preset) => {
+    // Pick presets for the active brand
+    const isLightroom = this.activeBrand === "lightroom";
+    const presetList = isLightroom
+      ? LIGHTROOM_PRESETS
+      : FILM_PRESETS.filter((p) => p.camera_system === this.activeBrand);
+
+    presetList.forEach((preset) => {
       const card = document.createElement("div");
       card.className = `preset-card ${preset.preset_id === this.activePresetId ? "active" : ""}`;
       card.dataset.id = preset.preset_id;
 
       const swatchGrad = BRAND_GRADIENTS[preset.camera_system] || "linear-gradient(135deg, #f59e0b, #12151f)";
+      const lutLabel = isLightroom ? ".cube" : "17³ 3D";
 
       card.innerHTML = `
         <div class="preset-swatch" style="background: ${swatchGrad}; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; box-shadow: inset 0 0 12px rgba(0,0,0,0.3);">
           <span class="preset-tag-pill">${preset.tag || "LUT"}</span>
-          <span class="preset-lut-sub">17³ 3D</span>
+          <span class="preset-lut-sub">${lutLabel}</span>
         </div>
         <div class="preset-meta">
           <div class="preset-name">${preset.display_label || preset.look_name}</div>
@@ -433,30 +414,65 @@ class GradingStudioApp {
     }
 
     this.activePresetId = presetId;
-    const preset = PRESETS.find((p) => p.preset_id === presetId);
+
+    // Look in FILM_PRESETS first, then LIGHTROOM_PRESETS
+    const preset =
+      FILM_PRESETS.find((p) => p.preset_id === presetId) ||
+      LIGHTROOM_PRESETS.find((p) => p.preset_id === presetId);
     if (!preset) return;
 
     // Update active badge in header
     const badge = document.getElementById("active-look-badge");
     if (badge) badge.textContent = preset.display_label || preset.look_name;
 
-    // Get 3D LUT Texture
-    let tex = this.lutTextures.get(presetId);
-    if (!tex) {
-      const lutBytes = getLutUint8Array(presetId);
-      if (lutBytes) {
-        tex = uploadLutToGL(this.renderer.gl, lutBytes, LUT_SIZE);
-        this.lutTextures.set(presetId, tex);
-      } else {
-        tex = this.identityTex;
-      }
+    // Check cache first
+    const cached = this.lutTextures.get(presetId);
+    if (cached) {
+      this.renderer.setLutTexture(cached);
+      this.params.lutStage = preset.lut_stage || "early";
+      this.requestRender();
+      this.showToast(`Filter: ${preset.display_label || preset.look_name}`);
+      return;
     }
 
-    this.renderer.setLutTexture(tex);
-    this.params.lutStage = preset.lut_stage || "early";
+    // Lightroom presets: load .cube via fetch
+    if (preset.lut_asset_path) {
+      fetch(preset.lut_asset_path)
+        .then((r) => {
+          if (!r.ok) throw new Error(`HTTP ${r.status} loading ${preset.lut_asset_path}`);
+          return r.text();
+        })
+        .then((text) => {
+          const { size, data } = parseCube(text);
+          const tex = uploadLutToGL(this.renderer.gl, data, size);
+          this.lutTextures.set(presetId, tex);
+          if (this.activePresetId === presetId) {
+            this.renderer.setLutTexture(tex);
+            this.params.lutStage = preset.lut_stage || "early";
+            this.requestRender();
+            this.showToast(`Filter: ${preset.display_label || preset.look_name}`);
+          }
+        })
+        .catch((err) => {
+          console.warn("Gagal memuat LUT:", err);
+          this.showToast(`Gagal memuat preset: ${preset.display_label}`);
+          this.setNonePreset(true);
+        });
+      this.showToast(`Memuat ${preset.display_label}...`);
+      return;
+    }
 
-    // Presets in Film LUTs now strictly apply the 3D color grade without
-    // wiping or overriding user's manual adjustments in other panels (beauty, bokeh, tone).
+    // Built-in Film LUTs: get from bundled JS
+    const lutBytes = getLutUint8Array(presetId);
+    if (lutBytes) {
+      const tex = uploadLutToGL(this.renderer.gl, lutBytes, LUT_SIZE);
+      this.lutTextures.set(presetId, tex);
+      this.renderer.setLutTexture(tex);
+    } else {
+      this.renderer.setLutTexture(this.identityTex);
+    }
+
+    this.params.lutStage = preset.lut_stage || "early";
     this.requestRender();
     this.showToast(`Filter: ${preset.display_label || preset.look_name}`);
   }

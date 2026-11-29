@@ -1,101 +1,15 @@
 // 54 Built-in Presets Catalog for GradingPro Web Studio
 export const BRAND_CATEGORIES = {
-  "beauty": {
-    "name": "MEITU BEAUTY",
-    "icon": "\u2728",
-    "color": "#f472b6"
-  },
-  "poles": {
-    "name": "RETOUCH FLASH",
-    "icon": "\u26a1",
-    "color": "#fbbf24"
-  },
-  "fujifilm": {
-    "name": "FUJIFILM",
-    "icon": "\ud83d\udfe2",
-    "color": "#34d399"
-  },
-  "kodak": {
-    "name": "KODAK FILM",
-    "icon": "\ud83d\udfe1",
-    "color": "#f59e0b"
-  },
-  "leica": {
-    "name": "LEICA",
-    "icon": "\ud83d\udd34",
-    "color": "#ef4444"
-  },
-  "hasselblad": {
-    "name": "HASSELBLAD",
-    "icon": "\ud83d\udd36",
-    "color": "#fb923c"
-  },
-  "rico": {
-    "name": "RICOH GR",
-    "icon": "\u26aa",
-    "color": "#a3a3a3"
-  },
-  "vintage": {
-    "name": "VINTAGE",
-    "icon": "\ud83c\udf9e\ufe0f",
-    "color": "#c084fc"
-  },
-  "ilford": {
-    "name": "ILFORD B&W",
-    "icon": "\u26ab",
-    "color": "#737373"
-  },
-  "lightroom": {
-    "name": "LIGHTROOM",
-    "icon": "\u2601",  // cloud icon as placeholder
-    "color": "#5eead4"
-  }
-};
-  "beauty": {
-    "name": "MEITU BEAUTY",
-    "icon": "\u2728",
-    "color": "#f472b6"
-  },
-  "poles": {
-    "name": "RETOUCH FLASH",
-    "icon": "\u26a1",
-    "color": "#fbbf24"
-  },
-  "fujifilm": {
-    "name": "FUJIFILM",
-    "icon": "\ud83d\udfe2",
-    "color": "#34d399"
-  },
-  "kodak": {
-    "name": "KODAK FILM",
-    "icon": "\ud83d\udfe1",
-    "color": "#f59e0b"
-  },
-  "leica": {
-    "name": "LEICA",
-    "icon": "\ud83d\udd34",
-    "color": "#ef4444"
-  },
-  "hasselblad": {
-    "name": "HASSELBLAD",
-    "icon": "\ud83d\udd36",
-    "color": "#fb923c"
-  },
-  "rico": {
-    "name": "RICOH GR",
-    "icon": "\u26aa",
-    "color": "#a3a3a3"
-  },
-  "vintage": {
-    "name": "VINTAGE",
-    "icon": "\ud83c\udf9e\ufe0f",
-    "color": "#c084fc"
-  },
-  "ilford": {
-    "name": "ILFORD B&W",
-    "icon": "\u26ab",
-    "color": "#737373"
-  }
+  "beauty": { "name": "MEITU BEAUTY", "icon": "\u2728", "color": "#f472b6" },
+  "poles":  { "name": "RETOUCH FLASH", "icon": "\u26a1", "color": "#fbbf24" },
+  "fujifilm": { "name": "FUJIFILM", "icon": "\ud83d\udfe2", "color": "#34d399" },
+  "kodak":  { "name": "KODAK FILM", "icon": "\ud83d\udfe1", "color": "#f59e0b" },
+  "leica":  { "name": "LEICA", "icon": "\ud83d\udd34", "color": "#ef4444" },
+  "hasselblad": { "name": "HASSELBLAD", "icon": "\ud83d\udd36", "color": "#fb923c" },
+  "rico":   { "name": "RICOH GR", "icon": "\u26aa", "color": "#a3a3a3" },
+  "vintage": { "name": "VINTAGE", "icon": "\ud83c\udf9e\ufe0f", "color": "#c084fc" },
+  "ilford": { "name": "ILFORD B&W", "icon": "\u26ab", "color": "#737373" },
+  "lightroom": { "name": "LIGHTROOM", "icon": "\u2601\ufe0f", "color": "#5eead4" }
 };
 
 export const PRESETS = [
